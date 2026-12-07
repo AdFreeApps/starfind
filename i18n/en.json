@@ -50,7 +50,7 @@
  "menu.compass": "Compass correction",
  "decl": "Magnetic declination (°, west is negative)",
  "offset": "Fine adjustment",
- "compassHint": "About −7.5° in the Kansai area of Japan. If stars are shifted left or right, use the fine adjustment. Moving the phone in a figure 8 helps the compass.",
+ "compassHint": "In Japan, about −5° (Okinawa) to −10° (Hokkaido). If stars are shifted left or right, use the fine adjustment. Moving the phone in a figure 8 helps the compass.",
  "menu.lang": "Language / 言語",
  "lang.auto": "Automatic",
  "helpBtn": "Help, data and privacy",
