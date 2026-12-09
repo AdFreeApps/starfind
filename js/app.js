@@ -7,6 +7,7 @@ import { SkyRenderer } from './render.js';
 import { SkyGL } from './skygl.js';
 import { loadCatalog, buildSearch, showerStatus, PLANET_KEYS_ALL, SEARCH_ALIASES } from './catalog.js';
 import * as I from './i18n.js';
+import * as Tune from './albireo.js';
 
 const { t } = I;
 const $ = (id) => document.getElementById(id);
@@ -237,6 +238,7 @@ function frame(now) {
   if (state.rate !== 0 && Math.abs(ms - (state.lastRenderSim || 0)) > (state.rate === 1 ? 1000 : 0)) changed = true;
   if (state.target) changed = true;                         // pulsing guide
   if (state.egg && (state.egg.armed || now - state.egg.t0 < 8000)) changed = true; // tracing animation
+  if (Tune.position() >= 0) changed = true;                // gold lines of the tune
   if (settings.twinkle && !renderer.reducedMotion && now - (state.lastTw || 0) > 50) { changed = true; state.lastTw = now; }
   if (changed) {
     if (Math.abs(ms - state.bodiesAt) > (state.rate > 1 ? 60000 : 15000)) { state.bodies = computeBodies(ms); state.bodiesAt = ms; }
@@ -275,6 +277,7 @@ function draw(ms, now) {
   renderer.render({
     cat: state.cat, layers: settings.layers, night: settings.night, bodies: state.bodies, sunAlt, names: rendererNames,
     highlightCon: tcon || (state.egg ? 'Cyg' : null), asterism: ast, egg: state.egg,
+    tune: Tune.position() >= 0 ? { pos: Tune.position(), dur: Tune.DURATION, outline: Tune.OUTLINE } : null,
     twinkle: settings.twinkle, skyLim: settings.skyLim, mwVis: mwVis(), labelTop: 64, labelBottom: 84,
     albireoIdx: state.cat.stars.byHr.get(7417) ?? -1,
     target: tgt, selected: sel, time: now, date: new Date(ms), showerStatus,
@@ -293,6 +296,7 @@ function updateGuide() {
   let msg;
   if (info.centered && state.egg && state.egg.armed && tg.key === 'con:Cyg') {
     state.egg.armed = false; state.egg.t0 = performance.now();
+    Tune.play();
     toast(tmsg(1));
   }
   if (info.centered) msg = t('guide.found', { name });
@@ -530,6 +534,7 @@ function runSearch(e) {
   const q = $('searchInput').value;
   // 日本語入力の変換中（よびご…）は合言葉を判定しない。確定してから判定する
   const composing = !!(e && e.isComposing);
+  if (!composing && q.trim()) Tune.prime();   // 音を出せるように、キー入力の中で準備だけしておく
   if (!composing) { const qq = q.trim().toLowerCase().replace(/\s+/g, ' '); isTrace(qq).then((ok) => { if (ok && $('searchInput').value.trim().toLowerCase().replace(/\s+/g, ' ') === qq) { $('searchInput').value = ''; triggerEgg(); } }); }
   const rt = $('recTitle');
   if (!q.trim()) {
@@ -816,7 +821,7 @@ function wire() {
   $('nightBtn').addEventListener('click', () => { settings.night = !settings.night; save(); applyLook(); });
   $('zoomIn').addEventListener('click', () => setFov(settings.fov / 1.3));
   $('zoomOut').addEventListener('click', () => setFov(settings.fov * 1.3));
-  $('guideClose').addEventListener('click', () => { state.target = null; state.egg = null; state.dirty = true; });
+  $('guideClose').addEventListener('click', () => { state.target = null; state.egg = null; Tune.stop(); state.dirty = true; });
   $('cardClose').addEventListener('click', () => hideCard());
   $('resetTime').addEventListener('click', resetTime);
   $('timeReset2').addEventListener('click', resetTime);

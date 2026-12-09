@@ -168,6 +168,7 @@ export class SkyRenderer {
       ctx.fillRect(0, 0, this.w, this.h);
       if (L.milkyway && (s.mwVis ?? 1) > 0) this.drawMilkyWayFallback(s.cat.mw, sa, s.mwVis ?? 1);
     }
+    if (s.tune) this.drawTune(s.tune);
     if (L.grid) this.drawAltAzGrid();
     if (L.eqlines) {
       this.drawGreatCircle(mulMV(this.C, CELESTIAL_POLE), this.col([90, 160, 210], 0.4), 1, [6, 6]);
@@ -569,6 +570,29 @@ export class SkyRenderer {
       if (!this.placeLabel(x, y, txt, 12.5)) continue;
       this.label(txt, x, y, i === st.albireoIdx ? [255, 212, 135] : [220, 228, 242], 0.88 * Math.max(0.6, this.skyVis));
     }
+  }
+
+  // 隠し曲が鳴っている間、曲全体の音の大きさを金の細い縦線で（1px、4px おき、上下対称、両端は消える）。
+  // 星の後ろに薄く。再生位置の線はなし。夜間モードでは col() で赤になる
+  drawTune(tune) {
+    const ctx = this.ctx, w = this.w, h = this.h, o = tune.outline;
+    const fade = Math.min(1, tune.pos / 1.5, Math.max(0, (tune.dur - tune.pos) / 2.5));
+    if (fade <= 0) return;
+    const cy = h * 0.72, half = Math.min(h * 0.09, 70);
+    ctx.save();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = this.col([230, 180, 95], 0.38 * fade);
+    ctx.beginPath();
+    for (let x = 2; x < w; x += 4) {
+      const u = x / w, k = u * (o.length - 1), i = Math.floor(k), f = k - i;
+      const v = ((o[i] ?? 0) * (1 - f) + (o[i + 1] ?? o[i] ?? 0) * f) / 99;
+      const edge = Math.min(1, u / 0.12, (1 - u) / 0.12);          // 両端は消える
+      const a = half * v * edge;
+      if (a < 0.8) continue;
+      ctx.moveTo(x + 0.5, cy - a); ctx.lineTo(x + 0.5, cy + a);
+    }
+    ctx.stroke();
+    ctx.restore();
   }
 
   drawAlbireo(S, i, egg = null) {

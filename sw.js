@@ -5,7 +5,7 @@
 const NAME = 'starfind';
 const FILES = [
   './', 'index.html', 'style.css', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png',
-  'js/app.js', 'js/astro.js', 'js/catalog.js', 'js/i18n.js', 'js/orientation.js', 'js/render.js', 'js/skygl.js',
+  'js/app.js', 'js/albireo.js', 'js/albireo_data.js', 'js/astro.js', 'js/catalog.js', 'js/i18n.js', 'js/orientation.js', 'js/render.js', 'js/skygl.js',
   'data/constellations.json', 'data/messier.json', 'data/milkyway.jpg', 'data/milkyway.json', 'data/stars.json',
   'i18n/languages.json', 'i18n/ja.json', 'i18n/en.json', 'i18n/zh-Hans.json', 'i18n/zh-Hant.json',
 ];
