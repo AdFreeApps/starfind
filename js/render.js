@@ -572,8 +572,9 @@ export class SkyRenderer {
     }
   }
 
-  // 隠し曲が鳴っている間、曲全体の音の大きさを金の細い縦線で（1px、4px おき、上下対称、両端は消える）。
-  // 星の後ろに薄く。再生位置の線はなし。夜間モードでは col() で赤になる
+  // 隠し曲が鳴っている間、金の細い縦線で（1px、4px おき、上下対称、両端は消える）。星の後ろに薄く。
+  // 鳴っている音を実際に解析して、左が低い音・右が高い音の強さを出す（2026-12-14 本人「本物かそれっぽく」）。
+  // 解析が使えない時は、曲全体の音の大きさの形（outline）を出す。夜間モードでは col() で赤になる
   drawTune(tune) {
     const ctx = this.ctx, w = this.w, h = this.h, o = tune.outline;
     const fade = Math.min(1, tune.pos / 1.5, Math.max(0, (tune.dur - tune.pos) / 2.5));
@@ -582,10 +583,12 @@ export class SkyRenderer {
     ctx.save();
     ctx.lineWidth = 1;
     ctx.strokeStyle = this.col([230, 180, 95], 0.38 * fade);
+    const n = Math.floor((w - 2) / 4) + 1;
+    const live = tune.levels ? tune.levels(n) : null;
     ctx.beginPath();
-    for (let x = 2; x < w; x += 4) {
+    for (let x = 2, j = 0; x < w; x += 4, j++) {
       const u = x / w, k = u * (o.length - 1), i = Math.floor(k), f = k - i;
-      const v = ((o[i] ?? 0) * (1 - f) + (o[i + 1] ?? o[i] ?? 0) * f) / 99;
+      const v = live ? Math.pow(live[j] ?? 0, 1.4) : ((o[i] ?? 0) * (1 - f) + (o[i + 1] ?? o[i] ?? 0) * f) / 99;
       const edge = Math.min(1, u / 0.12, (1 - u) / 0.12);          // 両端は消える
       const a = half * v * edge;
       if (a < 0.8) continue;

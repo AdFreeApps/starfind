@@ -277,7 +277,7 @@ function draw(ms, now) {
   renderer.render({
     cat: state.cat, layers: settings.layers, night: settings.night, bodies: state.bodies, sunAlt, names: rendererNames,
     highlightCon: tcon || (state.egg ? 'Cyg' : null), asterism: ast, egg: state.egg,
-    tune: Tune.position() >= 0 ? { pos: Tune.position(), dur: Tune.DURATION, outline: Tune.OUTLINE } : null,
+    tune: Tune.position() >= 0 ? { pos: Tune.position(), dur: Tune.DURATION, outline: Tune.OUTLINE, levels: Tune.levels } : null,
     twinkle: settings.twinkle, skyLim: settings.skyLim, mwVis: mwVis(), labelTop: 64, labelBottom: 84,
     albireoIdx: state.cat.stars.byHr.get(7417) ?? -1,
     target: tgt, selected: sel, time: now, date: new Date(ms), showerStatus,

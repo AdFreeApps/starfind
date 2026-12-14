@@ -4,10 +4,10 @@
 // search box's input handler; the tune itself starts later, when the swan reaches the middle of the screen.
 import { ALBIREO } from './albireo_data.js';
 
-const MASTER = 0.22;          // overall level (0..1). Kept low on purpose
+const MASTER = 0.36;          // overall level (0..1). Still quiet; raised from 0.22 on 2026-12-14 (owner: a bit louder)
 const LOOKAHEAD = 1.2;        // seconds of notes scheduled ahead
 
-let ctx = null, out = null, timer = null, playing = null;
+let ctx = null, out = null, timer = null, playing = null, an = null, bins = null, peak = 0.05;
 
 export function prime() {
   if (ctx || !(window.AudioContext || window.webkitAudioContext)) return;
@@ -58,7 +58,11 @@ export function play() {
   out = ctx.createGain(); out.gain.value = MASTER;
   const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3800;
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 4;
-  out.connect(lp); lp.connect(comp); comp.connect(ctx.destination);
+  // the analyser sits after the compressor, so the gold lines follow what is really sounding
+  an = ctx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0.82;
+  an.minDecibels = -100; an.maxDecibels = -30; peak = 0.05;
+  bins = new Uint8Array(an.frequencyBinCount);
+  out.connect(lp); lp.connect(comp); comp.connect(an); an.connect(ctx.destination);
   ctx.resume().catch(() => {});
   const start = ctx.currentTime + 0.15;
   let next = 0;
@@ -86,6 +90,28 @@ export function stop() {
     playing = null;
     setTimeout(() => { if (!playing && ctx) ctx.suspend().catch(() => {}); }, 1600);
   }
+}
+
+// live level of n bands, low notes on the left, log-spaced 90 Hz .. 2.4 kHz (piano range of the tune).
+// Each value is 0..1. Returns null when nothing is playing.
+export function levels(n) {
+  if (!playing || !an || n < 1) return null;
+  an.getByteFrequencyData(bins);
+  const hz = ctx.sampleRate / an.fftSize, lo = Math.log(90), hi = Math.log(2400), res = new Float32Array(n);
+  for (let k = 0; k < n; k++) {
+    const a = Math.exp(lo + (hi - lo) * k / n), b = Math.exp(lo + (hi - lo) * (k + 1) / n);
+    let i0 = Math.floor(a / hz), i1 = Math.max(i0 + 1, Math.ceil(b / hz)), m = 0;
+    for (let i = i0; i < i1 && i < bins.length; i++) m = Math.max(m, bins[i]);
+    res[k] = m / 255;
+  }
+  // the level differs by device and volume, so scale to the loudest band of the last few seconds
+  // and drop the soft floor of overtones; the lines then rise and fall with the notes
+  let top = 0;
+  for (let k = 0; k < n; k++) top = Math.max(top, res[k]);
+  peak = Math.max(top, peak * 0.995, 0.05);
+  const floor = peak * 0.55;
+  for (let k = 0; k < n; k++) res[k] = Math.max(0, (res[k] - floor) / (peak - floor));
+  return res;
 }
 
 // seconds since the tune began, or -1 when it is not playing
