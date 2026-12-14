@@ -4,7 +4,7 @@
 // search box's input handler; the tune itself starts later, when the swan reaches the middle of the screen.
 import { ALBIREO } from './albireo_data.js';
 
-const MASTER = 0.22;          // overall level (0..1). Kept low on purpose
+const MASTER = 0.18;          // overall level (0..1). Kept low on purpose (0.22 until 2026-12-14)
 const LOOKAHEAD = 1.2;        // seconds of notes scheduled ahead
 
 let ctx = null, out = null, timer = null, playing = null, an = null, bins = null, peak = 0.05;
@@ -32,7 +32,9 @@ export const OUTLINE = ALBIREO.outline;
 
 function voice(t0, dur, pitch, vel) {
   const f = 440 * Math.pow(2, (pitch - 69) / 12);
-  const a = Math.pow(vel / 127, 1.6) * 0.11;
+  // soft curve so the melody's entrance (about 5 s in) does not jump out of the quiet opening
+  // (owner 2026-12-14: it startled). Was pow(v, 1.6) * 0.11: opening notes stay about the same, loud ones are lower
+  const a = Math.pow(vel / 127, 0.8) * 0.048;
   const tau = 1.1 * Math.pow(220 / f, 0.35);              // low strings ring longer
   const end = t0 + dur, rel = 0.25;
   const g = ctx.createGain();
