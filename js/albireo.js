@@ -4,7 +4,7 @@
 // search box's input handler; the tune itself starts later, when the swan reaches the middle of the screen.
 import { ALBIREO } from './albireo_data.js';
 
-const MASTER = 0.55;          // overall level (0..1). Raised from 0.22 to 0.36, then 0.55 on 2026-12-14 (owner: louder)
+const MASTER = 0.8;           // overall level (0..1). Raised 0.22 -> 0.36 -> 0.55 -> 0.8 on 2026-12-14 (owner: louder)
 const LOOKAHEAD = 1.2;        // seconds of notes scheduled ahead
 
 let ctx = null, out = null, timer = null, playing = null, an = null, bins = null, peak = 0.05;
